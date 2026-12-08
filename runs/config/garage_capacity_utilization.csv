@@ -1,9 +1,9 @@
 garage_id,total_capacity_Q_g,ev_chargers_x_g,buses_stationed,blocks_assigned,revenue_miles,deadhead_miles,ev_buses_stationed,cap_util_%
-Nicollet,162,10,86,171,10480.8,1824.2,7,53.1
-Heywood,214,15,76,144,8807.0,1338.9,6,35.5
-North_Loop,216,20,133,244,17918.3,3824.0,17,61.6
-East_Metro,198,10,103,195,14276.5,2357.0,9,52.0
-South_Garage,123,12,74,130,11767.6,1161.7,6,60.2
+Nicollet,162,10,85,171,10480.8,1824.2,6,52.5
+Heywood,214,15,75,144,8807.0,1338.8,4,35.0
+North_Loop,216,20,135,244,17918.3,3824.0,20,62.5
+East_Metro,198,10,104,195,14276.5,2357.0,10,52.5
+South_Garage,123,12,72,130,11767.6,1161.7,5,58.5
 Eagan_Garage,111,8,0,0,0.0,0.0,0,0.0
 SouthWest_Garage,85,5,0,0,0.0,0.0,0,0.0
 FT_Como,59,0,0,0,0.0,0.0,0,0.0
