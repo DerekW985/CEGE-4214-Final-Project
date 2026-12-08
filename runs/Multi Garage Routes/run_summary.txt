@@ -1,12 +1,13 @@
 =================================================================
  OPTIMIZATION RESULTS SUMMARY | Scenario: config
 =================================================================
-  Status               : OPTIMAL
-  Total Pipeline Time  : 17.38s (Gurobi: 6.42s)
-  Total Blocks Covered : 884
-  Total Buses Deployed : 471
-  Total Revenue Miles  : 63,250.16 mi
-  Total Deadhead Miles : 10,505.72 mi (14.24% of total miles)
+  Status                  : OPTIMAL
+  Single Garage Per Route : False
+  Total Pipeline Time     : 16.23s (Gurobi: 6.16s)
+  Total Blocks Covered    : 884
+  Total Buses Deployed    : 471
+  Total Revenue Miles     : 63,250.16 mi
+  Total Deadhead Miles    : 10,505.72 mi (14.24% of total miles)
 
 --- GARAGE CAPACITY & EV CHARGER UTILIZATION ---
        garage_id  total_capacity_Q_g  ev_chargers_x_g  buses_stationed  blocks_assigned  revenue_miles  deadhead_miles  ev_buses_stationed  cap_util_%

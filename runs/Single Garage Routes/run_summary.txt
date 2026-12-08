@@ -1,0 +1,105 @@
+=================================================================
+ OPTIMIZATION RESULTS SUMMARY | Scenario: config
+=================================================================
+  Status                  : OPTIMAL
+  Single Garage Per Route : True
+  Total Pipeline Time     : 18.62s (Gurobi: 8.20s)
+  Total Blocks Covered    : 884
+  Total Buses Deployed    : 450
+  Total Revenue Miles     : 63,250.16 mi
+  Total Deadhead Miles    : 11,919.66 mi (15.86% of total miles)
+
+--- GARAGE CAPACITY & EV CHARGER UTILIZATION ---
+       garage_id  total_capacity_Q_g  ev_chargers_x_g  buses_stationed  blocks_assigned  revenue_miles  deadhead_miles  ev_buses_stationed  cap_util_%
+        Nicollet                 162               10               88              185        12133.9          2249.6                   8        54.3
+         Heywood                 214               15               94              187        10881.7          2239.9                   5        43.9
+      North_Loop                 216               20              119              219        17164.8          3658.2                   5        55.1
+      East_Metro                 198               10               92              178        13366.0          2328.5                   9        46.5
+    South_Garage                 123               12               57              115         9703.8          1443.5                   3        46.3
+    Eagan_Garage                 111                8                0                0            0.0             0.0                   0         0.0
+SouthWest_Garage                  85                5                0                0            0.0             0.0                   0         0.0
+         FT_Como                  59                0                0                0            0.0             0.0                   0         0.0
+   FT_Burnsville                  70                0                0                0            0.0             0.0                   0         0.0
+       FT_Spring                  40                0                0                0            0.0             0.0                   0         0.0
+
+--- FLEET DEPLOYMENT BY VEHICLE TYPE ---
+     vehicle_type  buses_used  blocks_covered  deadhead_miles
+         40ft_brt          13              26           381.7
+      40ft_diesel         218             476          5752.9
+    40ft_electric          21              31           327.7
+       60ft_artic          98             201          2689.7
+   60ft_brt_artic          80             115          1928.2
+60ft_brt_electric           9              10           139.2
+            coach          11              25           700.2
+
+--- ROUTE-TO-GARAGE ASSIGNMENT BREAKDOWN ---
+scoped_agency_id primary_route assigned_garage  blocks_assigned  route_total_blocks  route_share_%  deadhead_miles                        vehicle_types
+            MT_0             2         Heywood               26                  26          100.0           141.5                          40ft_diesel
+            MT_0             3         Heywood               36                  36          100.0           426.3 40ft_diesel|40ft_electric|60ft_artic
+            MT_0             4    South_Garage               24                  24          100.0           338.6                          40ft_diesel
+            MT_0             5        Nicollet                8                   8          100.0            96.4                          40ft_diesel
+            MT_0             7    South_Garage               18                  18          100.0           163.0 40ft_diesel|40ft_electric|60ft_artic
+            MT_0             9        Nicollet               14                  14          100.0           155.3                          40ft_diesel
+            MT_0            10      North_Loop               28                  28          100.0           323.7               40ft_diesel|60ft_artic
+            MT_0            11        Nicollet               30                  30          100.0           262.2                          40ft_diesel
+            MT_0            14        Nicollet               22                  22          100.0           331.4                          40ft_diesel
+            MT_0            17         Heywood               27                  27          100.0           296.7            40ft_diesel|40ft_electric
+            MT_0            18        Nicollet               21                  21          100.0           270.7            40ft_diesel|40ft_electric
+            MT_0            22      North_Loop               21                  21          100.0           354.3               40ft_diesel|60ft_artic
+            MT_0            27        Nicollet                3                   3          100.0            25.0                          40ft_diesel
+            MT_0            32      North_Loop               12                  12          100.0           146.6                          40ft_diesel
+            MT_0            36        Nicollet               11                  11          100.0           138.8                          40ft_diesel
+            MT_0            38        Nicollet               19                  19          100.0           313.6            40ft_diesel|40ft_electric
+            MT_0            48         Heywood                6                   6          100.0            46.3                          40ft_diesel
+            MT_0            54    South_Garage               27                  27          100.0           298.7 40ft_diesel|40ft_electric|60ft_artic
+            MT_0            61         Heywood               20                  20          100.0           291.1               40ft_diesel|60ft_artic
+            MT_0            62      East_Metro               13                  13          100.0           127.8 40ft_diesel|40ft_electric|60ft_artic
+            MT_0            63      East_Metro               25                  25          100.0           316.9            40ft_diesel|40ft_electric
+            MT_0            64      East_Metro               27                  27          100.0           270.5               40ft_diesel|60ft_artic
+            MT_0            67        Nicollet               13                  13          100.0           119.0                          40ft_diesel
+            MT_0            68      East_Metro               26                  26          100.0           246.4 40ft_diesel|40ft_electric|60ft_artic
+            MT_0            74      East_Metro               27                  27          100.0           356.2 40ft_diesel|40ft_electric|60ft_artic
+            MT_0            94         Heywood               15                  15          100.0           181.7 40ft_diesel|40ft_electric|60ft_artic
+            MT_0           113        Nicollet                5                   5          100.0            56.8            40ft_diesel|40ft_electric
+            MT_0           114        Nicollet                6                   6          100.0            37.8            40ft_diesel|40ft_electric
+            MT_0           134    South_Garage                3                   3          100.0            40.6                          40ft_diesel
+            MT_0           156        Nicollet                4                   4          100.0            29.5                          40ft_diesel
+            MT_0           250         Heywood               13                  13          100.0           210.9                           60ft_artic
+            MT_0           252         Heywood                3                   3          100.0            60.8               40ft_diesel|60ft_artic
+            MT_0           264         Heywood                3                   3          100.0            30.8                           60ft_artic
+            MT_0           270      East_Metro                9                   9          100.0           149.9               40ft_diesel|60ft_artic
+            MT_0           275      East_Metro                6                   6          100.0           121.4               40ft_diesel|60ft_artic
+            MT_0           294      East_Metro                1                   1          100.0            21.1                           60ft_artic
+            MT_0           355      East_Metro               10                  10          100.0           169.5               40ft_diesel|60ft_artic
+            MT_0           363      East_Metro                5                   5          100.0           127.6               40ft_diesel|60ft_artic
+            MT_0           467         Heywood                8                   8          100.0           187.7         40ft_diesel|60ft_artic|coach
+            MT_0           515    South_Garage               15                  15          100.0            94.4                          40ft_diesel
+            MT_0           578        Nicollet                4                   4          100.0            52.1                          40ft_diesel
+            MT_0           645         Heywood               12                  12          100.0           160.9                          40ft_diesel
+            MT_0           667        Nicollet                4                   4          100.0            52.1                          40ft_diesel
+            MT_0           673         Heywood                6                   6          100.0            54.4                           60ft_artic
+            MT_0           721      North_Loop                4                   4          100.0            66.6                          40ft_diesel
+            MT_0           722      North_Loop                4                   4          100.0            85.1                          40ft_diesel
+            MT_0           723      North_Loop                4                   4          100.0            82.5                          40ft_diesel
+            MT_0           724      North_Loop               14                  14          100.0           287.5            40ft_diesel|40ft_electric
+            MT_0           755      North_Loop                7                   7          100.0            73.2            40ft_diesel|40ft_electric
+            MT_0           760      North_Loop                4                   4          100.0            39.4                    40ft_diesel|coach
+            MT_0           763      North_Loop                2                   2          100.0            21.5                          40ft_diesel
+            MT_0           764         Heywood                3                   3          100.0            33.6                          40ft_diesel
+            MT_0           766      North_Loop                5                   5          100.0           111.7               40ft_diesel|60ft_artic
+            MT_0           768         Heywood                9                   9          100.0           117.2             40ft_electric|60ft_artic
+            MT_0           824      North_Loop                4                   4          100.0            51.6                          40ft_diesel
+            MT_0           827      North_Loop                8                   8          100.0            71.5            40ft_diesel|40ft_electric
+            MT_0           850      North_Loop               10                  10          100.0           133.0               40ft_diesel|60ft_artic
+            MT_0           860      North_Loop                3                   3          100.0            81.3                    40ft_diesel|coach
+            MT_0           882      North_Loop                6                   6          100.0           253.4                                coach
+            MT_0           888      North_Loop               10                  10          100.0           264.6                                coach
+            MT_0           903    South_Garage                5                   5          100.0            72.7                             40ft_brt
+            MT_0           904    South_Garage               23                  23          100.0           435.4                       60ft_brt_artic
+            MT_0           905      East_Metro               10                  10          100.0           133.5                       60ft_brt_artic
+            MT_0           921        Nicollet               21                  21          100.0           309.0                             40ft_brt
+            MT_0           922      East_Metro               19                  19          100.0           287.9     60ft_brt_artic|60ft_brt_electric
+            MT_0           923      North_Loop               16                  16          100.0           142.2     60ft_brt_artic|60ft_brt_electric
+            MT_0           924      North_Loop               21                  21          100.0           422.0                       60ft_brt_artic
+            MT_0           925      North_Loop               36                  36          100.0           646.5     60ft_brt_artic|60ft_brt_electric
+=================================================================

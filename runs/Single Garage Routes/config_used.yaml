@@ -294,3 +294,8 @@ route_vehicle_overrides:
   "888": ["coach"]
 
 ev_max_block_miles: 150.0
+# 8. Solver Constraints
+solver:
+  # When true, every block on a given route (per agency) must be assigned to the exact same garage.
+  # When false, different blocks on the same route may be split across multiple garages.
+  single_garage_per_route: True
