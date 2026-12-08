@@ -84,6 +84,7 @@ def solve_block_assignment(
     buses_per_charger: int = 1,
     fleet_tiebreak_weight: float = 0.001,
     fleet_slack_penalty: Optional[float] = None,
+    single_garage_per_route: Optional[bool] = None,
     time_limit: float = 300.0,
     mip_gap: float = 0.005,
 ) -> Dict:
@@ -95,6 +96,9 @@ def solve_block_assignment(
     fleet_slack_penalty : float, optional
         If provided (e.g., 10000.0), allows borrowing extra buses beyond `bus_count.csv`
         at a high objective penalty and reports the exact deficit instead of failing.
+    single_garage_per_route : bool, optional
+        If True (or set via `solver.single_garage_per_route: true` in config.yaml),
+        forces every block on a given route (per agency) to use the same garage.
     """
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
@@ -102,9 +106,13 @@ def solve_block_assignment(
     with open(config_path, "r") as f:
         config = yaml.safe_load(f)
 
+    if single_garage_per_route is None:
+        single_garage_per_route = bool((config.get("solver") or {}).get("single_garage_per_route", False))
+
     blocks_df = pd.read_csv(blocks_csv)
     blocks_df["block_id"] = blocks_df["block_id"].astype(str)
     blocks_df["scoped_agency_id"] = blocks_df["scoped_agency_id"].astype(str)
+    blocks_df["primary_route"] = blocks_df["primary_route"].astype(str)
 
     if gurobi_data is not None:
         set_B = [str(b) for b in gurobi_data["B"]]
@@ -340,6 +348,34 @@ def solve_block_assignment(
                         name=f"pool_fleet_{p}_{v}_t{int(t)}",
                     )
 
+    # Constraint 6 (Optional Toggle): Single Garage Per Route
+    if single_garage_per_route:
+        print("✔ Enforcing single_garage_per_route=True (every route restricted to one garage).")
+        route_blocks_map = {}
+        for _, b_row in blocks_df.iterrows():
+            route_blocks_map.setdefault(
+                (str(b_row["scoped_agency_id"]), str(b_row["primary_route"])), []
+            ).append(str(b_row["block_id"]))
+
+        route_garage_keys = [(ag_id, rt_id, g) for (ag_id, rt_id) in route_blocks_map for g in set_G]
+        z = model.addVars(route_garage_keys, vtype=GRB.BINARY, name="z_route_garage")
+
+        for (ag_id, rt_id), r_blocks in route_blocks_map.items():
+            model.addConstr(
+                gp.quicksum(z[ag_id, rt_id, g] for g in set_G) == 1,
+                name=f"one_garage_{ag_id}_{rt_id}",
+            )
+            for b_id in r_blocks:
+                for g in set_G:
+                    bg_vars = [x[b_id, g, v] for v in set_V if (b_id, g, v) in x]
+                    if bg_vars:
+                        model.addConstr(
+                            gp.quicksum(bg_vars) <= z[ag_id, rt_id, g],
+                            name=f"link_rg_{b_id}_{g}",
+                        )
+                    else:
+                        model.addConstr(z[ag_id, rt_id, g] == 0, name=f"forbid_rg_{b_id}_{g}")
+
     # ==========================================================================
     # OPTIMIZE MODEL
     # ==========================================================================
@@ -488,6 +524,7 @@ def solve_block_assignment(
 
     return {
         "status": "OPTIMAL" if model.Status == GRB.OPTIMAL else str(model.Status),
+        "single_garage_per_route": single_garage_per_route,
         "objective_value": model.ObjVal,
         "total_deadhead_miles": total_deadhead,
         "total_revenue_miles": total_revenue,

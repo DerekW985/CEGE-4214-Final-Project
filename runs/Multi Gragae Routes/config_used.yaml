@@ -1,0 +1,296 @@
+# Configuration for Multi-Feed & Multi-Agency GTFS Parsing
+
+# 1. GTFS Feed Sources
+gtfs_feeds:
+  - feed_prefix: "MT"
+    path: "MTgtfs10-8-2026.zip"
+  - feed_prefix: "MVTA"
+    path: "MVTA_11-8-2026.zip"
+
+# 2. Regional Agency Mapping
+agencies:
+  "MT_0":
+    name: "Metro Transit"
+  "MT_1":
+    name: "Metro Transit/Met Council"
+  "MT_2":
+    name: "Met Council (First Transit Contracted)"
+  "MT_4":
+    name: "Maple Grove"
+  "MT_5":
+    name: "Plymouth"
+  "MT_6":
+    name: "SouthWest Transit"
+  "MT_10":
+    name: "Airport (MAC)"
+  "MT_11":
+    name: "University of Minnesota"
+  "MVTA_0":
+    name: "MVTA"
+
+# 3. Garage Configuration
+garages:
+  "Nicollet":
+    lat: 44.9448
+    lon: -93.2790
+    ev_chargers: 10
+    storage_capacity: 146
+    maintenance_capacity: 16
+    compatible_vehicle_types: ["40ft_diesel", "40ft_brt", "40ft_electric"]
+    operating_agencies: ["MT_0"]
+
+  "Heywood":
+    lat: 44.9853
+    lon: -93.2826
+    ev_chargers: 15
+    storage_capacity: 194
+    maintenance_capacity: 20
+    compatible_vehicle_types: ["40ft_diesel", "40ft_brt", "60ft_artic", "60ft_brt_artic", "40ft_electric", "60ft_electric", "60ft_brt_electric", "coach"]
+    operating_agencies: ["MT_0", "MT_4"]
+
+  "North_Loop":
+    lat: 44.9880
+    lon: -93.2874
+    ev_chargers: 20
+    storage_capacity: 192
+    maintenance_capacity: 24
+    compatible_vehicle_types: ["40ft_diesel", "40ft_brt", "60ft_artic", "60ft_brt_artic", "40ft_electric", "60ft_electric", "60ft_brt_electric", "coach"]
+    operating_agencies: ["MT_0"]
+
+  "East_Metro":
+    lat: 44.9643
+    lon: -93.0879
+    ev_chargers: 10
+    storage_capacity: 174
+    maintenance_capacity: 24
+    compatible_vehicle_types: ["40ft_diesel", "40ft_brt", "60ft_artic", "60ft_brt_artic", "40ft_electric", "60ft_electric", "60ft_brt_electric", "coach"]
+    operating_agencies: ["MT_0"]
+
+  "South_Garage":
+    lat: 44.8631
+    lon: -93.2435
+    ev_chargers: 12
+    storage_capacity: 107
+    maintenance_capacity: 16
+    compatible_vehicle_types: ["40ft_diesel", "40ft_brt", "60ft_artic", "60ft_brt_artic", "40ft_electric", "60ft_electric", "60ft_brt_electric", "coach"]
+    operating_agencies: ["MT_0"]
+
+  "Eagan_Garage":
+    lat: 44.8266
+    lon: -93.2015
+    ev_chargers: 8
+    storage_capacity: 100
+    maintenance_capacity: 11
+    compatible_vehicle_types: ["40ft_diesel", "40ft_brt", "60ft_artic", "60ft_brt_artic", "40ft_electric", "coach"]
+    operating_agencies: ["MVTA_0"]
+
+  "SouthWest_Garage":
+    lat: 44.8905
+    lon: -93.4602
+    ev_chargers: 5
+    storage_capacity: 75
+    maintenance_capacity: 10
+    compatible_vehicle_types: ["40ft_diesel", "60ft_artic", "coach"]
+    operating_agencies: ["MT_6"]
+
+  "FT_Como":
+    lat: 44.9876
+    lon: -93.2090
+    ev_chargers: 0
+    storage_capacity: 59
+    maintenance_capacity: 0
+    compatible_vehicle_types: ["40ft_diesel", "60ft_artic", "coach"]
+    operating_agencies: ["MT_1", "MT_2", "MT_5"]
+
+  "FT_Burnsville":
+    lat: 44.7770
+    lon: -93.3211
+    ev_chargers: 0
+    storage_capacity: 70
+    maintenance_capacity: 0
+    compatible_vehicle_types: ["40ft_diesel", "60ft_artic", "coach"]
+    operating_agencies: ["MT_1", "MT_2", "MT_5"]
+
+  "FT_Spring":
+    lat: 44.9949
+    lon: -93.2135
+    ev_chargers: 0
+    storage_capacity: 40
+    maintenance_capacity: 0
+    compatible_vehicle_types: ["40ft_diesel", "60ft_artic", "coach"]
+    operating_agencies: ["MT_1", "MT_2", "MT_5"]
+
+# 4. Filtering Rules
+filters:
+  service_date: "20261014"            # Target YYYYMMDD date (Wednesday) so Weekday/Weekend trips do not mix
+  service_day: "wednesday"            # Fallback day-of-week if service_date is omitted
+  keep_route_types: [3]               # GTFS route_type: 3 = Bus
+  ignore_route_ids: ["901", "902"]    # Exclude LRT Lines 901/902
+  ignore_agency_ids:
+    - "MT_1"
+    - "MT_2"
+    - "MT_4"
+    - "MT_5"
+    - "MT_6"
+    - "MT_10"
+    - "MT_11"
+    - "MVTA_0"
+
+# 5. Vehicle Types Defined for Model (Set V)
+vehicle_types:
+  - "30ft_diesel"
+  - "40ft_diesel"
+  - "40ft_brt"
+  - "60ft_artic"
+  - "60ft_brt_artic"
+  - "40ft_electric"
+  - "60ft_electric"
+  - "60ft_brt_electric"
+  - "coach"
+  - "cutaway"
+
+# 6. Fleet Settings & Vehicles.txt Classification Rules
+fleet_settings:
+  use_gtfs_fleet_counts: false        # Set false to use manual_agency_fleet_counts below
+
+  classification_keywords:
+    "60ft_brt_electric":
+      fuel_keywords: ["electric"]
+      desc_keywords: ["articebrtlfbus", "ebrt"]
+    "60ft_electric":
+      fuel_keywords: ["electric"]
+      desc_keywords: ["artic", "60ft"]
+    "40ft_electric":
+      fuel_keywords: ["electric"]
+      desc_keywords: ["40lfebus", "lfe"]
+    "coach":
+      fuel_keywords: []
+      desc_keywords: ["subhfbus", "40hfbus", "suburban", "coach"]
+      require_high_floor: true
+    "60ft_brt_artic":
+      fuel_keywords: ["biodiesel", "diesel"]
+      desc_keywords: ["articbrtlfbus", "articbrt"]
+    "40ft_brt":
+      fuel_keywords: ["biodiesel", "diesel"]
+      desc_keywords: ["40brtlfbus", "40brt"]
+    "60ft_artic":
+      fuel_keywords: ["biodiesel", "diesel"]
+      desc_keywords: ["artic", "60ft"]
+    "40ft_diesel":
+      fuel_keywords: ["biodiesel", "diesel"]
+      desc_keywords: ["40lf"]
+    "30ft_diesel":
+      fuel_keywords: ["biodiesel", "diesel"]
+      desc_keywords: ["30lf"]
+    "cutaway":
+      fuel_keywords: ["biodiesel", "diesel"]
+      desc_keywords: ["cutaway"]
+
+  label_prefix_agency_reassignment:
+    "SW-": "MT_6"
+    "PL-": "MT_5"
+    "FS-": "MT_2"
+
+  # Exact count overrides (works even if use_gtfs_fleet_counts is switched back to true)
+  fleet_count_overrides:
+
+  reassign_agency_buses: []
+
+  additive_fleet_overrides:
+
+
+  manual_agency_fleet_counts:
+    "MT_0":
+      "40ft_diesel": 602
+      "40ft_brt": 22
+      "60ft_artic": 99
+      "60ft_brt_artic": 117
+      "coach": 25
+      "40ft_electric": 20
+      "60ft_electric": 0
+      "60ft_brt_electric": 13
+
+# 7. Route-to-Vehicle Compatibility Rules (BRT Routes require BRT Fleet)
+default_vehicle_compatibility: ["40ft_diesel", "40ft_electric"]
+
+route_vehicle_overrides:
+  "Gold_Line": ["60ft_brt_artic", "60ft_brt_electric"]
+  "905": ["60ft_brt_artic", "60ft_brt_electric"]
+  "Orange_Line": ["60ft_brt_artic", "60ft_brt_electric"]
+  "904": ["60ft_brt_artic", "60ft_brt_electric"]
+  "Red_Line": ["40ft_brt"]
+  "903": ["40ft_brt"]
+  "A_Line": ["40ft_brt"]
+  "921": ["40ft_brt"]
+  "B_Line": ["60ft_brt_artic", "60ft_brt_electric"]
+  "922": ["60ft_brt_artic", "60ft_brt_electric"]
+  "C_Line": ["60ft_brt_artic", "60ft_brt_electric"]
+  "923": ["60ft_brt_artic", "60ft_brt_electric"]
+  "D_Line": ["60ft_brt_artic", "60ft_brt_electric"]
+  "924": ["60ft_brt_artic", "60ft_brt_electric"]
+  "E_Line": ["60ft_brt_artic", "60ft_brt_electric"]
+  "925": ["60ft_brt_artic", "60ft_brt_electric"]
+  "2": ["40ft_diesel", "40ft_electric"]
+  "3": ["40ft_diesel", "40ft_electric", "60ft_electric", "60ft_artic"]
+  "4": ["40ft_diesel", "40ft_electric"]
+  "5": ["40ft_diesel", "40ft_electric"]
+  "7": ["40ft_diesel", "40ft_electric"]
+  "9": ["40ft_diesel", "40ft_electric"]
+  "10": ["40ft_diesel", "40ft_electric", "60ft_electric", "60ft_artic"]
+  "11": ["40ft_diesel", "40ft_electric"]
+  "14": ["40ft_diesel", "40ft_electric"]
+  "17": ["40ft_diesel", "40ft_electric"]
+  "18": ["40ft_diesel", "40ft_electric"]
+  "22": ["40ft_diesel", "40ft_electric"]
+  "27": ["40ft_diesel", "40ft_electric"]
+  "32": ["40ft_diesel", "40ft_electric"]
+  "36": ["40ft_diesel", "40ft_electric"]
+  "38": ["40ft_diesel", "40ft_electric"]
+  "44": ["40ft_diesel", "40ft_electric"]
+  "48": ["40ft_diesel", "40ft_electric"]
+  "54": ["40ft_diesel", "40ft_electric", "60ft_electric", "60ft_artic"]
+  "61": ["40ft_diesel", "40ft_electric", "60ft_electric", "60ft_artic"]
+  "62": ["40ft_diesel", "40ft_electric"]
+  "63": ["40ft_diesel", "40ft_electric"]
+  "64": ["40ft_diesel", "40ft_electric", "60ft_electric", "60ft_artic"]
+  "67": ["40ft_diesel", "40ft_electric"]
+  "68": ["40ft_diesel", "40ft_electric"]
+  "74": ["40ft_diesel", "40ft_electric"]
+  "94": ["40ft_diesel", "40ft_electric", "60ft_electric", "60ft_artic"]
+  "113": ["40ft_diesel", "40ft_electric"]
+  "114": ["40ft_diesel", "40ft_electric"]
+  "134": ["40ft_diesel", "40ft_electric"]
+  "156": ["40ft_diesel"]
+  "250": ["40ft_diesel", "60ft_artic"]
+  "252": ["40ft_diesel", "60ft_artic"]
+  "264": ["40ft_diesel", "60ft_artic"]
+  "270": ["40ft_diesel", "60ft_artic"]
+  "275": ["40ft_diesel", "60ft_artic"]
+  "294": ["40ft_diesel"]
+  "355": ["40ft_diesel", "60ft_artic"]
+  "363": ["40ft_diesel", "60ft_artic", "coach"]
+  "467": ["40ft_diesel", "60ft_artic", "coach"]
+  "515": ["40ft_diesel", "40ft_electric"]
+  "578": ["40ft_diesel"]
+  "645": ["40ft_diesel", "40ft_electric"]
+  "667": ["40ft_diesel"]
+  "673": ["40ft_diesel", "60ft_artic"]
+  "721": ["40ft_diesel", "40ft_electric"]
+  "722": ["40ft_diesel", "40ft_electric"]
+  "723": ["40ft_diesel", "40ft_electric"]
+  "724": ["40ft_diesel", "40ft_electric"]
+  "755": ["40ft_diesel", "40ft_electric"]
+  "760": ["40ft_diesel", "coach"]
+  "763": ["40ft_diesel"]
+  "764": ["40ft_diesel"]
+  "765": ["40ft_diesel", "60ft_artic"]
+  "766": ["40ft_diesel", "60ft_artic"]
+  "768": ["40ft_diesel", "60ft_artic"]
+  "824": ["40ft_diesel", "40ft_electric"]
+  "827": ["40ft_diesel", "40ft_electric"]
+  "850": ["40ft_diesel", "60ft_artic"]
+  "860": ["coach"]
+  "882": ["coach"]
+  "888": ["coach"]
+
+ev_max_block_miles: 150.0

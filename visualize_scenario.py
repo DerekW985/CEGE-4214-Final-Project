@@ -1,5 +1,6 @@
 import argparse
 import html
+import json
 import math
 import zipfile
 from pathlib import Path
@@ -438,7 +439,8 @@ def build_folium_map(
       - map_mode="bus_types" : Draws GTFS routes colored by dominant assigned vehicle/bus type.
       - map_mode="deadhead"  : Draws aggregated pull-out/pull-in deadhead lines.
       - map_mode="both"      : Shows both garage-colored routes and pull-out deadhead lines on load.
-    All layer groups remain toggleable in the top-right LayerControl.
+    All layer groups remain toggleable in the top-right LayerControl, and the floating
+    bottom-left map key automatically updates to match whichever layers are checked.
     """
     assignments_df = tables["assignments"]
     garages_df = tables["garages"]
@@ -771,48 +773,110 @@ def build_folium_map(
             ).add_to(fg_garages)
 
     fg_garages.add_to(m)
+    folium.LayerControl(collapsed=False).add_to(m)
 
-    # Floating Legend adapted to initial map_mode
-    if map_mode == "bus_types":
-        legend_title = "Assigned Bus Types"
-        legend_items = "".join(
-            f'<div style="margin: 3px 0;"><span style="display:inline-block;width:12px;height:12px;'
-            f'background:{VEHICLE_PALETTE.get(v, "#636efa")};margin-right:6px;border-radius:2px;"></span>{v}</div>'
-            for v in active_vehicle_types
-        )
-        mode_notes = [
-            "<div><b>Route Color:</b> Dominant bus type</div>",
-            '<div style="color:#666; font-size:11px; margin-top:3px;">Switch layers in top-right menu</div>',
-        ]
-    else:
-        legend_title = "Active Garages"
-        legend_items = "".join(
-            f'<div style="margin: 3px 0;"><span style="display:inline-block;width:12px;height:12px;'
-            f'background:{garage_colors[g]};margin-right:6px;border-radius:2px;"></span>{g}</div>'
-            for g in sorted(active_garages)
-        )
-        mode_notes = []
-        if show_garage_routes_default:
-            mode_notes.append("<div><b>Route Color:</b> Dominant assigned garage</div>")
-        if show_deadhead_default:
-            mode_notes.append("<div><b>Solid / Dashed:</b> Pull-Out / Pull-In deadhead</div>")
-        mode_notes.append('<div style="color:#666; font-size:11px; margin-top:3px;">Switch layers in top-right menu</div>')
+    # Dynamic Floating Legend synced to active checkboxes in LayerControl
+    map_var = m.get_name()
+    garage_color_json = json.dumps({g: garage_colors[g] for g in sorted(active_garages)})
+    vehicle_color_json = json.dumps({v: VEHICLE_PALETTE.get(v, "#636efa") for v in active_vehicle_types})
 
     legend_html = f"""
-    <div style="
+    <div id="dynamic-map-legend" style="
         position: fixed; bottom: 25px; left: 25px; z-index: 9999;
-        background: rgba(255, 255, 255, 0.94); padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.95); padding: 10px 14px;
         border: 1px solid #ccc; border-radius: 6px; font-family: Arial, sans-serif;
-        font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-    ">
-        <div style="font-weight: bold; margin-bottom: 5px;">{legend_title}</div>
-        {legend_items}
-        <hr style="margin: 6px 0; border: 0; border-top: 1px solid #ddd;">
-        {''.join(mode_notes)}
-    </div>
+        font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); max-width: 240px;
+    "></div>
+    <script>
+    (function() {{
+        const garageColors = {garage_color_json};
+        const vehicleColors = {vehicle_color_json};
+        const legendEl = document.getElementById("dynamic-map-legend");
+
+        function updateLegend() {{
+            const checkedLabels = [];
+            document.querySelectorAll(".leaflet-control-layers-overlays label").forEach(function(lbl) {{
+                const cb = lbl.querySelector("input[type='checkbox']");
+                if (cb && cb.checked) {{
+                    checkedLabels.push(lbl.textContent.trim());
+                }}
+            }});
+
+            const shownGarages = [];
+            const shownVehicles = [];
+            let hasGarageRoutes = false;
+            let hasDeadhead = false;
+
+            checkedLabels.forEach(function(name) {{
+                if (name.startsWith("Garage Routes: ")) {{
+                    hasGarageRoutes = true;
+                    const g = name.replace("Garage Routes: ", "").trim();
+                    if (!shownGarages.includes(g)) shownGarages.push(g);
+                }} else if (name.startsWith("Deadhead Pull-Out: ")) {{
+                    hasDeadhead = true;
+                    const g = name.replace("Deadhead Pull-Out: ", "").trim();
+                    if (!shownGarages.includes(g)) shownGarages.push(g);
+                }} else if (name.startsWith("Deadhead Pull-In: ")) {{
+                    hasDeadhead = true;
+                    const g = name.replace("Deadhead Pull-In: ", "").trim();
+                    if (!shownGarages.includes(g)) shownGarages.push(g);
+                }} else if (name.startsWith("Bus Type: ")) {{
+                    const v = name.replace("Bus Type: ", "").trim();
+                    if (!shownVehicles.includes(v)) shownVehicles.push(v);
+                }}
+            }});
+
+            const sections = [];
+            if (shownGarages.length > 0) {{
+                const items = shownGarages.map(function(g) {{
+                    const c = garageColors[g] || "#333333";
+                    return '<div style="margin: 3px 0;"><span style="display:inline-block;width:12px;height:12px;background:' + c + ';margin-right:6px;border-radius:2px;"></span>' + g + '</div>';
+                }}).join("");
+                sections.push('<div style="font-weight:bold;margin-bottom:4px;">Active Garages</div>' + items);
+            }}
+
+            if (shownVehicles.length > 0) {{
+                const items = shownVehicles.map(function(v) {{
+                    const c = vehicleColors[v] || "#636efa";
+                    return '<div style="margin: 3px 0;"><span style="display:inline-block;width:12px;height:12px;background:' + c + ';margin-right:6px;border-radius:2px;"></span>' + v + '</div>';
+                }}).join("");
+                sections.push('<div style="font-weight:bold;margin-bottom:4px;">Assigned Bus Types</div>' + items);
+            }}
+
+            if (sections.length === 0) {{
+                sections.push('<div style="font-weight:bold;margin-bottom:4px;">Map Key</div><div style="color:#666;">Select layers in top-right menu</div>');
+            }}
+
+            const notes = [];
+            if (hasGarageRoutes) notes.push("<div><b>Route Color:</b> Dominant assigned garage</div>");
+            if (shownVehicles.length > 0) notes.push("<div><b>Route Color:</b> Dominant bus type</div>");
+            if (hasDeadhead) notes.push("<div><b>Solid / Dashed:</b> Pull-Out / Pull-In deadhead</div>");
+            notes.push('<div style="color:#666; font-size:11px; margin-top:3px;">Switch layers in top-right menu</div>');
+
+            legendEl.innerHTML = sections.join('<hr style="margin: 6px 0; border: 0; border-top: 1px solid #ddd;">')
+                + '<hr style="margin: 6px 0; border: 0; border-top: 1px solid #ddd;">'
+                + notes.join("");
+        }}
+
+        function initDynamicLegend() {{
+            const mapObj = window["{map_var}"];
+            if (mapObj && typeof mapObj.on === "function") {{
+                mapObj.on("overlayadd overlayremove", updateLegend);
+                updateLegend();
+            }} else {{
+                setTimeout(initDynamicLegend, 100);
+            }}
+        }}
+
+        if (document.readyState === "loading") {{
+            document.addEventListener("DOMContentLoaded", initDynamicLegend);
+        }} else {{
+            initDynamicLegend();
+        }}
+    }})();
+    </script>
     """
     m.get_root().html.add_child(folium.Element(legend_html))
-    folium.LayerControl(collapsed=False).add_to(m)
 
     m.save(str(output_html))
     return m
@@ -825,16 +889,18 @@ def build_plotly_charts(
     output_html: Path,
 ) -> go.Figure:
     """
-    Builds a 4-panel interactive Plotly figure:
+    Builds a 5-panel interactive Plotly figure:
       1. Garage Capacity & Fleet Mix (Stacked Bar + Capacity Limit Markers)
       2. EV Charger Capacity vs. Stationed Electric Buses
       3. Route-to-Garage Assignments (Stacked Bar with Block Count / 100% Share Toggle)
-      4. Hourly Active Buses in Service (by Garage) & Pull-Out / Pull-In Dispatch Peaks
+      4. Route-to-Bus-Type Assignments (Stacked Bar with Block Count / 100% Share Toggle)
+      5. Hourly Active Buses in Service (by Garage) & Pull-Out / Pull-In Dispatch Peaks
     """
     assignments_df = tables["assignments"]
     garage_fleet_df = tables["garage_fleet"]
     garage_cap_df = tables["garage_cap"].copy()
     route_garage_df = _natural_route_sort_key(tables["route_garage"], "primary_route")
+    route_vehicle_df = _natural_route_sort_key(tables["route_vehicle"], "primary_route")
 
     garage_cap_df = garage_cap_df.sort_values(
         by=["buses_stationed", "total_capacity_Q_g"], ascending=[False, False]
@@ -842,11 +908,12 @@ def build_plotly_charts(
     garages_ordered = garage_cap_df["garage_id"].tolist()
 
     fig = make_subplots(
-        rows=4,
+        rows=5,
         cols=1,
-        row_heights=[0.22, 0.16, 0.36, 0.26],
-        vertical_spacing=0.08,
+        row_heights=[0.17, 0.13, 0.25, 0.25, 0.20],
+        vertical_spacing=0.065,
         specs=[
+            [{"secondary_y": False}],
             [{"secondary_y": False}],
             [{"secondary_y": False}],
             [{"secondary_y": False}],
@@ -855,8 +922,9 @@ def build_plotly_charts(
         subplot_titles=(
             "1. Garage Fleet Allocation by Vehicle Type vs. Total Bay Capacity",
             "2. EV Charger Availability vs. Stationed Electric Fleet",
-            "3. Route-to-Garage Block Assignments (Use Dropdown to Toggle Count vs. % Share)",
-            "4. Hourly Active Buses in Service & Garage Pull-Out / Pull-In Peaks Across the Day",
+            "3. Route-to-Garage Block Assignments (Toggle Block Count vs. % Share)",
+            "4. Route-to-Bus-Type Block Assignments (Toggle Block Count vs. % Share)",
+            "5. Hourly Active Buses in Service & Garage Pull-Out / Pull-In Peaks Across the Day",
         ),
     )
 
@@ -988,7 +1056,63 @@ def build_plotly_charts(
     shares_arrays = [fig.data[idx].meta["shares"] for idx in rg_trace_indices]
 
     # ------------------------------------------------------------------
-    # PANEL 4: Hourly Active Buses in Service & Pull-Out / Pull-In Peaks
+    # PANEL 4: Route-to-Bus-Type Stacked Bar (Block Count & % Share)
+    # ------------------------------------------------------------------
+    routes_ordered_rv = list(dict.fromkeys(route_vehicle_df["primary_route"].tolist()))
+    active_vtypes_rv = sorted(route_vehicle_df["vehicle_type"].unique())
+
+    rv_blocks_lookup = {
+        (r["primary_route"], r["vehicle_type"]): int(r["blocks_assigned"])
+        for _, r in route_vehicle_df.iterrows()
+    }
+    rv_share_lookup = {
+        (r["primary_route"], r["vehicle_type"]): float(r["route_share_%"])
+        for _, r in route_vehicle_df.iterrows()
+    }
+    rv_garages_lookup = {
+        (r["primary_route"], r["vehicle_type"]): str(r["garages"])
+        for _, r in route_vehicle_df.iterrows()
+    }
+
+    for v_type in active_vtypes_rv:
+        y_blocks = [rv_blocks_lookup.get((rt, v_type), 0) for rt in routes_ordered_rv]
+        y_shares = [rv_share_lookup.get((rt, v_type), 0.0) for rt in routes_ordered_rv]
+        custom_data = [
+            [
+                rv_blocks_lookup.get((rt, v_type), 0),
+                rv_share_lookup.get((rt, v_type), 0.0),
+                rv_garages_lookup.get((rt, v_type), "N/A"),
+            ]
+            for rt in routes_ordered_rv
+        ]
+        fig.add_trace(
+            go.Bar(
+                name=f"Bus: {v_type}",
+                x=routes_ordered_rv,
+                y=y_blocks,
+                marker_color=VEHICLE_PALETTE.get(v_type, "#636efa"),
+                legendgroup="route_vehicles",
+                showlegend=False,
+                customdata=custom_data,
+                meta={"blocks": y_blocks, "shares": y_shares},
+                hovertemplate=(
+                    "<b>Route %{x} — " + v_type + "</b><br>"
+                    "Blocks: %{customdata[0]} (%{customdata[1]:.1f}%)<br>"
+                    "Garages: %{customdata[2]}<extra></extra>"
+                ),
+            ),
+            row=4,
+            col=1,
+        )
+
+    rv_trace_indices = [
+        idx for idx, tr in enumerate(fig.data) if getattr(tr, "legendgroup", None) == "route_vehicles"
+    ]
+    rv_blocks_arrays = [fig.data[idx].meta["blocks"] for idx in rv_trace_indices]
+    rv_shares_arrays = [fig.data[idx].meta["shares"] for idx in rv_trace_indices]
+
+    # ------------------------------------------------------------------
+    # PANEL 5: Hourly Active Buses in Service & Pull-Out / Pull-In Peaks
     # ------------------------------------------------------------------
     dispatch = _compute_hourly_dispatch_profile(assignments_df)
     hour_labels = dispatch["hour_labels"]
@@ -1014,7 +1138,7 @@ def build_plotly_charts(
                         f"Active ({g_id}): " + "%{y} buses<extra></extra>"
                     ),
                 ),
-                row=4,
+                row=5,
                 col=1,
                 secondary_y=False,
             )
@@ -1032,7 +1156,7 @@ def build_plotly_charts(
                 legendgrouptitle_text="Hourly Service & Dispatch",
                 hovertemplate="<b>%{x}</b><br>Total Active in Service: <b>%{y} buses</b><extra></extra>",
             ),
-            row=4,
+            row=5,
             col=1,
             secondary_y=False,
         )
@@ -1054,7 +1178,7 @@ def build_plotly_charts(
                     "By Garage: %{customdata}<extra></extra>"
                 ),
             ),
-            row=4,
+            row=5,
             col=1,
             secondary_y=True,
         )
@@ -1075,7 +1199,7 @@ def build_plotly_charts(
                     "By Garage: %{customdata}<extra></extra>"
                 ),
             ),
-            row=4,
+            row=5,
             col=1,
             secondary_y=True,
         )
@@ -1088,8 +1212,8 @@ def build_plotly_charts(
         fig.add_annotation(
             x=hour_labels[peak_active_idx],
             y=dispatch["active_total"][peak_active_idx],
-            xref="x4",
-            yref="y4",
+            xref="x5",
+            yref="y5",
             text=f"Peak Service: {dispatch['active_total'][peak_active_idx]} buses",
             showarrow=True,
             arrowhead=2,
@@ -1102,8 +1226,8 @@ def build_plotly_charts(
         fig.add_annotation(
             x=hour_labels[peak_po_idx],
             y=dispatch["pull_outs_total"][peak_po_idx],
-            xref="x4",
-            yref="y5",
+            xref="x5",
+            yref="y6",
             text=f"Peak Pull-Out: {dispatch['pull_outs_total'][peak_po_idx]}/hr",
             showarrow=True,
             arrowhead=2,
@@ -1116,8 +1240,8 @@ def build_plotly_charts(
         fig.add_annotation(
             x=hour_labels[peak_pi_idx],
             y=dispatch["pull_ins_total"][peak_pi_idx],
-            xref="x4",
-            yref="y5",
+            xref="x5",
+            yref="y6",
             text=f"Peak Pull-In: {dispatch['pull_ins_total'][peak_pi_idx]}/hr",
             showarrow=True,
             arrowhead=2,
@@ -1136,7 +1260,7 @@ def build_plotly_charts(
         ),
         barmode="stack",
         template="plotly_white",
-        height=1600,
+        height=2050,
         margin=dict(t=110, b=75, l=65, r=65),
         legend=dict(tracegroupgap=12),
         updatemenus=[
@@ -1144,14 +1268,14 @@ def build_plotly_charts(
                 type="buttons",
                 direction="right",
                 x=0.98,
-                y=0.56,
+                y=0.665,
                 xanchor="right",
                 yanchor="bottom",
                 bgcolor="#f4f6f8",
                 bordercolor="#cbd5e1",
                 buttons=[
                     dict(
-                        label="Show Block Counts",
+                        label="Garage: Block Counts",
                         method="update",
                         args=[
                             {"y": blocks_arrays},
@@ -1159,7 +1283,7 @@ def build_plotly_charts(
                         ],
                     ),
                     dict(
-                        label="Show % Share (100% Stacked)",
+                        label="Garage: % Share",
                         method="update",
                         args=[
                             {"y": shares_arrays},
@@ -1167,7 +1291,35 @@ def build_plotly_charts(
                         ],
                     ),
                 ],
-            )
+            ),
+            dict(
+                type="buttons",
+                direction="right",
+                x=0.98,
+                y=0.395,
+                xanchor="right",
+                yanchor="bottom",
+                bgcolor="#f4f6f8",
+                bordercolor="#cbd5e1",
+                buttons=[
+                    dict(
+                        label="Bus Type: Block Counts",
+                        method="update",
+                        args=[
+                            {"y": rv_blocks_arrays},
+                            {"yaxis4.title.text": "Blocks Assigned"},
+                        ],
+                    ),
+                    dict(
+                        label="Bus Type: % Share",
+                        method="update",
+                        args=[
+                            {"y": rv_shares_arrays},
+                            {"yaxis4.title.text": "Route Share (%)"},
+                        ],
+                    ),
+                ],
+            ),
         ],
     )
 
@@ -1176,15 +1328,18 @@ def build_plotly_charts(
     fig.update_yaxes(title_text="Blocks Assigned", row=3, col=1)
     fig.update_xaxes(title_text="Route ID", tickangle=-45, type="category", row=3, col=1)
 
-    fig.update_yaxes(title_text="Active Buses in Service", row=4, col=1, secondary_y=False)
+    fig.update_yaxes(title_text="Blocks Assigned", row=4, col=1)
+    fig.update_xaxes(title_text="Route ID", tickangle=-45, type="category", row=4, col=1)
+
+    fig.update_yaxes(title_text="Active Buses in Service", row=5, col=1, secondary_y=False)
     fig.update_yaxes(
         title_text="Hourly Pull-Outs / Pull-Ins",
-        row=4,
+        row=5,
         col=1,
         secondary_y=True,
         showgrid=False,
     )
-    fig.update_xaxes(title_text="Hour of Service Day", tickangle=-35, type="category", row=4, col=1)
+    fig.update_xaxes(title_text="Hour of Service Day", tickangle=-35, type="category", row=5, col=1)
 
     fig.write_html(str(output_html), include_plotlyjs="cdn")
     return fig
