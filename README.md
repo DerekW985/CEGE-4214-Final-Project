@@ -1,6 +1,6 @@
-# Multi-Agency Transit Garage & Fleet Optimization Pipeline
+# Multi-Agency Transit Garage & Fleet Optimization
 
-A GTFS-to-Gurobi Mixed-Integer Linear Programming (MILP) pipeline that parses multi-agency transit schedules, computes real-world road deadhead distances via OSRM, assigns vehicle blocks to garages and bus types to minimize deadhead and fleet costs, and generates interactive HTML maps and dashboards.
+A GTFS-to-Gurobi Mixed-Integer Linear Programming (MILP) model that parses multi-agency transit schedules, computes real-world road deadhead distances via OSRM, assigns vehicle blocks to garages and bus types to minimize deadhead and fleet costs, and generates interactive HTML maps and dashboards.
 
 This readme and additionaly several parts of the code created with the help of Gemini AI. Each python module was created individualy and tested for accuracy.
 
@@ -8,7 +8,7 @@ This readme and additionaly several parts of the code created with the help of G
 
 ## 1. Required Dependencies
 
-Install the Python dependencies into your Conda or virtual environment (note: `gurobipy` requires an active Gurobi license, such as a free academic license):
+Install the Python dependencies into your Conda or virtual environment (note: `gurobipy` requires a Gurobi license, which could be the free acedimenc one):
 
 ```bash
 pip install pandas numpy pyyaml requests gurobipy folium plotly
@@ -22,7 +22,7 @@ pip install pandas numpy pyyaml requests gurobipy folium plotly
 
 ---
 
-## 2. How to Run the Pipeline
+## 2. How to Run the model
 
 ### Standard Run (Uses `config.yaml` and saves to `runs/config/`)
 ```bash
@@ -34,10 +34,10 @@ python run_pipeline.py
 python run_pipeline.py --config config.yaml --name baseline_mt0 --map-mode routes
 ```
 
-### Useful CLI Flags for `run_pipeline.py`
+###  Flags for `run_pipeline.py`
 * `-c`, `--config <path>`: Path to the YAML configuration file (default: `config.yaml`).
 * `-n`, `--name <name>`: Output subfolder name inside `runs/` (defaults to the config filename).
-* `-m`, `--map-mode <mode>`: Default layer shown on the map:
+* `-m`, `--map-mode <mode>`: Default layer shown on the dashboard map:
   * `routes` *(default)*: GTFS routes colored by dominant assigned garage.
   * `bus_types`: GTFS routes colored by dominant vehicle type (`40ft_diesel`, `60ft_brt_artic`, `40ft_electric`, etc.).
   * `deadhead`: Pull-out and pull-in deadhead lines between garages and route terminals.
@@ -57,7 +57,7 @@ python visualize_scenario.py --scenario runs/baseline_mt0 --map-mode bus_types
 
 | File | Role | What It Does |
 | :--- | :--- | :--- |
-| **`run_pipeline.py`** | Orchestrator | Runs the 4-step workflow end-to-end (Parse $\rightarrow$ OSRM $\rightarrow$ Solve $\rightarrow$ Summarize & Visualize) and saves isolated scenario outputs. |
+| **`run_pipeline.py`** | Main model runner | Runs the 4-step workflow end-to-end (Parse $\rightarrow$ OSRM $\rightarrow$ Solve $\rightarrow$ Summarize & Visualize) and saves the scenario outputs. |
 | **`multi_gtfs_parser.py`** | GTFS & Fleet Parser | Reads zipped GTFS feeds (`trips.txt`, `stop_times.txt`, `stops.txt`, `calendar.txt`), builds continuous vehicle blocks, maps compatible vehicle types, and formats garage/fleet parameters. |
 | **`osrm_deadhead.py`** | Deadhead Router | Deduplicates block start/end coordinates, caches directed road distances/durations in `osrm_cache/osrm_coordinate_cache.csv`, and builds the garage-to-block deadhead matrix. |
 | **`gurobi_solver.py`** | MILP Optimizer | Formulates and solves the Gurobi model enforcing block coverage, vehicle compatibility, agency fleet caps, physical garage bay capacities ($Q_g$), EV charger limits ($x_g$), and time-window overlaps. |
